@@ -7,9 +7,22 @@ import { accountRouter } from './account.js';
 
 const app = express();
 
+const isProduction = process.env.NODE_ENV === 'production';
+const configuredCorsOrigins = process.env.CORS_ORIGIN?.split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+if (isProduction && !configuredCorsOrigins?.length) {
+  throw new Error('CORS_ORIGIN must be set in production');
+}
+const corsOrigins = configuredCorsOrigins?.length
+  ? configuredCorsOrigins
+  : ['http://localhost:3000'];
+
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN ?? 'http://localhost:3000',
+    origin: (origin, callback) => {
+      callback(null, origin === undefined || corsOrigins.includes(origin));
+    },
     credentials: false,
   }),
 );
