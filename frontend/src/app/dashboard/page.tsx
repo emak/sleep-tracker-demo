@@ -14,8 +14,9 @@ import {
   CartesianGrid,
   Legend,
 } from 'recharts';
-import { api, ApiError, type DailySummary, type SleepSession } from '@/lib/api';
+import { api, type DailySummary, type SleepSession } from '@/lib/api';
 import { clearSession, hasToken } from '@/lib/auth';
+import { describeError, isUnauthorized } from '@/lib/errors';
 
 function formatHours(minutes: number) {
   const h = Math.floor(minutes / 60);
@@ -41,12 +42,12 @@ export default function DashboardPage() {
         setSessions(l.sessions);
       })
       .catch((err) => {
-        if (err instanceof ApiError && err.status === 401) {
+        if (isUnauthorized(err)) {
           clearSession();
           router.replace('/login');
           return;
         }
-        setError(err instanceof Error ? err.message : 'Failed to load data');
+        setError(describeError(err, 'Failed to load data'));
       })
       .finally(() => setLoading(false));
   }, [router]);
@@ -55,11 +56,24 @@ export default function DashboardPage() {
     if (!confirm('Delete this session?')) return;
     try {
       await api.deleteSession(id);
-      setSessions((prev) => prev.filter((s) => s.id !== id));
+    } catch (err) {
+      if (isUnauthorized(err)) {
+        clearSession();
+        router.replace('/login');
+        return;
+      }
+      setError(describeError(err, 'Delete failed'));
+      return;
+    }
+    setSessions((prev) => prev.filter((s) => s.id !== id));
+
+    // The delete succeeded; a failed chart refresh must not be reported as a
+    // failed delete.
+    try {
       const refreshed = await api.summary(14);
       setSummary(refreshed.summary);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Delete failed');
+      setError(describeError(err, 'Session deleted, but the chart could not be refreshed'));
     }
   }
 
@@ -69,7 +83,9 @@ export default function DashboardPage() {
   }
 
   if (loading) return <p className="text-ink-muted">Loading…</p>;
-  if (error) return <p className="text-red-600">{error}</p>;
+  if (error && summary.length === 0 && sessions.length === 0) {
+    return <p className="text-red-600">{error}</p>;
+  }
 
   const chartData = summary.map((d) => ({
     date: d.date.slice(5),
@@ -79,6 +95,8 @@ export default function DashboardPage() {
 
   return (
     <main className="space-y-8">
+      {error && <p className="text-red-600 text-sm">{error}</p>}
+
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Dashboard</h1>
         <nav className="flex gap-3 text-sm">
