@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import db from './db.js';
 import { requireAuth } from './auth.js';
+import { HttpError } from './errors.js';
 import './types.js';
 
 export const sessionsRouter = Router();
@@ -59,7 +60,10 @@ sessionsRouter.post('/', (req, res) => {
       `SELECT id, started_at, ended_at, quality_rating, notes, source, created_at
        FROM sleep_sessions WHERE id = ?`,
     )
-    .get(id) as unknown as SessionRow;
+    .get(id) as unknown as SessionRow | undefined;
+  if (!created) {
+    throw new HttpError(500, `Session ${id} was not persisted`);
+  }
   res.status(201).json({ session: created });
 });
 

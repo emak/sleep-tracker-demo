@@ -13,9 +13,15 @@ interface SessionRow {
 }
 
 summaryRouter.get('/', (req, res) => {
-  const daysParam = Number(req.query.days ?? 14);
-  const days =
-    Number.isFinite(daysParam) && daysParam > 0 && daysParam <= 365 ? Math.floor(daysParam) : 14;
+  const rawDays = req.query.days;
+  if (rawDays !== undefined && typeof rawDays !== 'string') {
+    return res.status(400).json({ error: 'days must be a single integer between 1 and 365' });
+  }
+  const daysParam = rawDays === undefined ? 14 : Number(rawDays);
+  if (!Number.isInteger(daysParam) || daysParam < 1 || daysParam > 365) {
+    return res.status(400).json({ error: 'days must be a single integer between 1 and 365' });
+  }
+  const days = daysParam;
 
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 
@@ -37,6 +43,13 @@ summaryRouter.get('/', (req, res) => {
   for (const row of rows) {
     const end = new Date(row.ended_at);
     const start = new Date(row.started_at);
+    if (Number.isNaN(end.getTime()) || Number.isNaN(start.getTime())) {
+      // A corrupt row must not blank out the whole chart, but it is a data bug.
+      console.warn(
+        `Skipping sleep session with unparseable timestamps (started_at=${row.started_at}, ended_at=${row.ended_at})`,
+      );
+      continue;
+    }
     const durationMin = Math.max(0, (end.getTime() - start.getTime()) / 60000);
     const dateKey = end.toISOString().slice(0, 10);
     const bucket = buckets.get(dateKey) ?? {

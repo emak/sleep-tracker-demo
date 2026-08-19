@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import { clearSession, getUser, hasToken } from '@/lib/auth';
+import { describeError, isUnauthorized } from '@/lib/errors';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -26,15 +27,23 @@ export default function SettingsPage() {
     try {
       const blob = await api.exportData();
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `sleep-tracker-export-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      try {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `sleep-tracker-export-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } finally {
+        URL.revokeObjectURL(url);
+      }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Export failed');
+      if (isUnauthorized(err)) {
+        clearSession();
+        router.replace('/login');
+        return;
+      }
+      setError(describeError(err, 'Export failed'));
     } finally {
       setBusy(false);
     }
@@ -50,7 +59,12 @@ export default function SettingsPage() {
       clearSession();
       router.replace('/register');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Delete failed');
+      if (isUnauthorized(err)) {
+        clearSession();
+        router.replace('/login');
+        return;
+      }
+      setError(describeError(err, 'Delete failed'));
       setBusy(false);
     }
   }

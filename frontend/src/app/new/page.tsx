@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api, ApiError } from '@/lib/api';
-import { hasToken } from '@/lib/auth';
+import { api } from '@/lib/api';
+import { clearSession, hasToken } from '@/lib/auth';
+import { describeError, isUnauthorized } from '@/lib/errors';
 
 function defaultStart(): string {
   // last night ~23:00 local
@@ -42,17 +43,30 @@ export default function NewSessionPage() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    const startedAt = new Date(started);
+    const endedAt = new Date(ended);
+    if (Number.isNaN(startedAt.getTime()) || Number.isNaN(endedAt.getTime())) {
+      setError('Enter a valid bed time and wake time.');
+      return;
+    }
+
     setLoading(true);
     try {
       await api.createSession({
-        started_at: new Date(started).toISOString(),
-        ended_at: new Date(ended).toISOString(),
+        started_at: startedAt.toISOString(),
+        ended_at: endedAt.toISOString(),
         quality_rating: quality === '' ? undefined : Number(quality),
         notes: notes.trim() || undefined,
       });
       router.replace('/dashboard');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Save failed');
+      if (isUnauthorized(err)) {
+        clearSession();
+        router.replace('/login');
+        return;
+      }
+      setError(describeError(err, 'Save failed'));
     } finally {
       setLoading(false);
     }
