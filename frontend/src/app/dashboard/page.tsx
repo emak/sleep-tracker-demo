@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   ComposedChart,
   Bar,
@@ -16,25 +15,18 @@ import {
 } from 'recharts';
 import { api, ApiError, type DailySummary, type SleepSession } from '@/lib/api';
 import { clearSession, hasToken } from '@/lib/auth';
-
-function formatHours(minutes: number) {
-  const h = Math.floor(minutes / 60);
-  const m = Math.round(minutes % 60);
-  return `${h}h ${m}m`;
-}
+import { durationMinutes, formatHours } from '@/lib/format';
+import { useRequireAuth } from '@/lib/hooks';
 
 export default function DashboardPage() {
-  const router = useRouter();
+  const router = useRequireAuth();
   const [summary, setSummary] = useState<DailySummary[]>([]);
   const [sessions, setSessions] = useState<SleepSession[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!hasToken()) {
-      router.replace('/login');
-      return;
-    }
+    if (!hasToken()) return;
     Promise.all([api.summary(14), api.listSessions()])
       .then(([s, l]) => {
         setSummary(s.summary);
@@ -148,7 +140,7 @@ export default function DashboardPage() {
             {sessions.slice(0, 20).map((s) => {
               const start = new Date(s.started_at);
               const end = new Date(s.ended_at);
-              const minutes = (end.getTime() - start.getTime()) / 60000;
+              const minutes = durationMinutes(start, end);
               return (
                 <li key={s.id} className="flex items-center justify-between p-3 text-sm">
                   <div>

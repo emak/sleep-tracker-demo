@@ -3,19 +3,22 @@ export interface StoredUser {
   email: string;
 }
 
+export const TOKEN_KEY = 'token';
+export const USER_KEY = 'user';
+
 export function saveSession(token: string, user: StoredUser) {
-  localStorage.setItem('token', token);
-  localStorage.setItem('user', JSON.stringify(user));
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
 }
 
 export function clearSession() {
-  localStorage.removeItem('token');
-  localStorage.removeItem('user');
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
 }
 
 export function getUser(): StoredUser | null {
   if (typeof window === 'undefined') return null;
-  const raw = localStorage.getItem('user');
+  const raw = localStorage.getItem(USER_KEY);
   if (!raw) return null;
   try {
     return JSON.parse(raw) as StoredUser;
@@ -26,5 +29,10 @@ export function getUser(): StoredUser | null {
 
 export function hasToken(): boolean {
   if (typeof window === 'undefined') return false;
-  return !!localStorage.getItem('token');
+  return !!getToken();
+}
+
+export function getToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem(TOKEN_KEY);
 }

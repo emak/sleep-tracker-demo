@@ -3,7 +3,8 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
-import db from './db.js';
+import { queryOne, run } from './db.js';
+import { validateBody } from './validation.js';
 import './types.js';
 
 const JWT_SECRET = process.env.JWT_SECRET ?? 'dev-secret-change-me';
@@ -20,44 +21,48 @@ const loginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
+export function signToken(userId: string) {
+  return jwt.sign({ sub: userId }, JWT_SECRET, { expiresIn: TOKEN_TTL });
+}
+
 export const authRouter = Router();
 
 authRouter.post('/register', async (req: Request, res: Response) => {
-  const parsed = registerSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
-  }
-  const { email, password, timezone } = parsed.data;
+  const parsed = validateBody(registerSchema, req.body, res);
+  if (!parsed) return;
+  const { email, password, timezone } = parsed;
 
-  const existing = db
-    .prepare('SELECT id FROM users WHERE lower(email) = lower(?)')
-    .get(email);
+  const existing = queryOne<{ id: string }>(
+    'SELECT id FROM users WHERE lower(email) = lower(?)',
+    email,
+  );
   if (existing) {
     return res.status(409).json({ error: 'Email already registered' });
   }
 
   const id = randomUUID();
   const passwordHash = await bcrypt.hash(password, 10);
-  db.prepare(
+  run(
     'INSERT INTO users (id, email, password_hash, timezone) VALUES (?, ?, ?, ?)',
-  ).run(id, email.toLowerCase(), passwordHash, timezone ?? 'UTC');
+    id,
+    email.toLowerCase(),
+    passwordHash,
+    timezone ?? 'UTC',
+  );
 
-  const token = jwt.sign({ sub: id }, JWT_SECRET, { expiresIn: TOKEN_TTL });
+  const token = signToken(id);
   res.status(201).json({ token, user: { id, email: email.toLowerCase() } });
 });
 
 authRouter.post('/login', async (req: Request, res: Response) => {
-  const parsed = loginSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: 'Invalid input' });
-  }
-  const { email, password } = parsed.data;
+  const parsed = validateBody(loginSchema, req.body, res, { details: false });
+  if (!parsed) return;
+  const { email, password } = parsed;
 
-  const row = db
-    .prepare(
-      'SELECT id, email, password_hash FROM users WHERE lower(email) = lower(?) AND deleted_at IS NULL',
-    )
-    .get(email) as unknown as { id: string; email: string; password_hash: string } | undefined;
+  const row = queryOne<{ id: string; email: string; password_hash: string }>(
+    'SELECT id, email, password_hash FROM users WHERE lower(email) = lower(?) AND deleted_at IS NULL',
+    email,
+  );
   if (!row) {
     return res.status(401).json({ error: 'Invalid credentials' });
   }
@@ -67,7 +72,7 @@ authRouter.post('/login', async (req: Request, res: Response) => {
     return res.status(401).json({ error: 'Invalid credentials' });
   }
 
-  const token = jwt.sign({ sub: row.id }, JWT_SECRET, { expiresIn: TOKEN_TTL });
+  const token = signToken(row.id);
   res.json({ token, user: { id: row.id, email: row.email } });
 });
 

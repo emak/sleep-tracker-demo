@@ -1,3 +1,5 @@
+import { getToken } from '@/lib/auth';
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
 export interface SleepSession {
@@ -28,11 +30,16 @@ class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-  const headers = new Headers(init.headers);
-  headers.set('Content-Type', 'application/json');
+function authHeaders(init?: HeadersInit): Headers {
+  const headers = new Headers(init);
+  const token = getToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
+  return headers;
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = authHeaders(init.headers);
+  headers.set('Content-Type', 'application/json');
 
   const res = await fetch(`${API_URL}${path}`, { ...init, headers });
   if (res.status === 204) return undefined as T;
@@ -71,9 +78,8 @@ export const api = {
   summary: (days = 14) =>
     request<{ days: number; summary: DailySummary[] }>(`/summary?days=${days}`),
   exportData: async () => {
-    const token = localStorage.getItem('token');
     const res = await fetch(`${API_URL}/account/export`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: authHeaders(),
     });
     if (!res.ok) throw new ApiError(res.status, `HTTP ${res.status}`);
     return res.blob();
