@@ -38,12 +38,15 @@ Open http://localhost:3000, register an account, and log a sleep session.
 
 ## Configuration
 
-Backend (`backend/.env`, optional — defaults work for local dev):
+Backend (`backend/.env`, optional for local dev; `JWT_SECRET` and `CORS_ORIGIN`
+are required in production):
 
 ```
 PORT=4000
-JWT_SECRET=change-me-in-production
+# Generate with: openssl rand -hex 32
+JWT_SECRET=
 DB_PATH=./sleep.db
+# Comma-separated exact origins are supported.
 CORS_ORIGIN=http://localhost:3000
 ```
 
@@ -99,7 +102,8 @@ Things a real product would need that are NOT in this first shot:
   simplicity — vulnerable to XSS. Production should use httpOnly + Secure
   + SameSite cookies set by the backend.
 - **Email verification + password reset.** No SMTP integration.
-- **Rate limiting.** No protection against brute-force login attempts.
+- **Distributed rate limiting.** Login and registration have small in-memory
+  per-process limits; a shared limiter is needed across multiple instances.
 - **HTTPS / TLS.** Local dev only.
 - **Mobile client.** Web only — see plan for the React Native client.
 - **Sensor-based sleep detection.** All entries are manual; the original plan
