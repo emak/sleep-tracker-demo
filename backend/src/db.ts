@@ -2,6 +2,19 @@ import { DatabaseSync } from 'node:sqlite';
 
 const dbPath = process.env.DB_PATH ?? './sleep.db';
 
+export interface SessionRow {
+  id: string;
+  started_at: string;
+  ended_at: string;
+  quality_rating: number | null;
+  notes: string | null;
+  source: string;
+  created_at: string;
+}
+
+export const SESSION_COLUMNS =
+  'id, started_at, ended_at, quality_rating, notes, source, created_at';
+
 const db = new DatabaseSync(dbPath);
 db.exec('PRAGMA journal_mode = WAL');
 db.exec('PRAGMA foreign_keys = ON');
@@ -30,5 +43,17 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_sessions_user_started
     ON sleep_sessions(user_id, started_at DESC);
 `);
+
+export function queryOne<T>(sql: string, ...params: any[]): T | undefined {
+  return db.prepare(sql).get(...params) as unknown as T | undefined;
+}
+
+export function queryAll<T>(sql: string, ...params: any[]): T[] {
+  return db.prepare(sql).all(...params) as unknown as T[];
+}
+
+export function run(sql: string, ...params: any[]) {
+  return db.prepare(sql).run(...params);
+}
 
 export default db;

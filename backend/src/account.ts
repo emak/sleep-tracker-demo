@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import db from './db.js';
+import { queryAll, queryOne, run, SESSION_COLUMNS, type SessionRow } from './db.js';
 import { requireAuth } from './auth.js';
 import './types.js';
 
@@ -14,17 +14,17 @@ interface UserRow {
 }
 
 accountRouter.get('/export', (req, res) => {
-  const user = db
-    .prepare('SELECT id, email, timezone, created_at FROM users WHERE id = ? AND deleted_at IS NULL')
-    .get(req.userId!) as unknown as UserRow | undefined;
+  const user = queryOne<UserRow>(
+    'SELECT id, email, timezone, created_at FROM users WHERE id = ? AND deleted_at IS NULL',
+    req.userId!,
+  );
   if (!user) return res.status(404).json({ error: 'Account not found' });
 
-  const sessions = db
-    .prepare(
-      `SELECT id, started_at, ended_at, quality_rating, notes, source, created_at
+  const sessions = queryAll<SessionRow>(
+      `SELECT ${SESSION_COLUMNS}
        FROM sleep_sessions WHERE user_id = ? ORDER BY started_at ASC`,
-    )
-    .all(req.userId!) as unknown as Array<Record<string, unknown>>;
+    req.userId!,
+  );
 
   res.setHeader('Content-Disposition', `attachment; filename="sleep-tracker-export-${user.id}.json"`);
   res.json({
@@ -36,7 +36,7 @@ accountRouter.get('/export', (req, res) => {
 
 accountRouter.delete('/', (req, res) => {
   // foreign_keys = ON + ON DELETE CASCADE handles session deletion
-  const result = db.prepare('DELETE FROM users WHERE id = ?').run(req.userId!);
+  const result = run('DELETE FROM users WHERE id = ?', req.userId!);
   if (result.changes === 0) return res.status(404).json({ error: 'Account not found' });
   res.status(204).send();
 });
