@@ -36,6 +36,20 @@ cd frontend && npm run dev
 
 Open http://localhost:3000, register an account, and log a sleep session.
 
+## Tests
+
+Both packages use [Vitest](https://vitest.dev). The backend suite exercises the
+API through supertest against a throwaway SQLite file (`DB_PATH` is pointed at a
+temp directory), so it needs no running server.
+
+```bash
+cd backend  && npm test   # or: npm run test:coverage
+cd frontend && npm test   # or: npm run test:coverage
+```
+
+`backend/npm run typecheck:test` type-checks the test sources, which live
+outside the `src` rootDir used by the build.
+
 ## Configuration
 
 Backend (`backend/.env`, optional — defaults work for local dev):
