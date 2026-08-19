@@ -1,4 +1,4 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
 const dbPath = process.env.DB_PATH ?? './sleep.db';
 
@@ -44,15 +44,15 @@ db.exec(`
     ON sleep_sessions(user_id, started_at DESC);
 `);
 
-export function queryOne<T>(sql: string, ...params: any[]): T | undefined {
+export function queryOne<T>(sql: string, ...params: SQLInputValue[]): T | undefined {
   return db.prepare(sql).get(...params) as unknown as T | undefined;
 }
 
-export function queryAll<T>(sql: string, ...params: any[]): T[] {
+export function queryAll<T>(sql: string, ...params: SQLInputValue[]): T[] {
   return db.prepare(sql).all(...params) as unknown as T[];
 }
 
-export function run(sql: string, ...params: any[]) {
+export function run(sql: string, ...params: SQLInputValue[]) {
   return db.prepare(sql).run(...params);
 }
 

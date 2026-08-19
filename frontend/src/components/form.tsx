@@ -14,16 +14,31 @@ export function Field({ label, children }: { label: string; children: ReactNode 
   );
 }
 
-export function FormInput(props: ComponentProps<'input'>) {
-  return <input {...props} className={FORM_CONTROL_CLASS} />;
+export function FormInput({ className, ...props }: ComponentProps<'input'>) {
+  return (
+    <input
+      {...props}
+      className={`${FORM_CONTROL_CLASS}${className ? ` ${className}` : ''}`}
+    />
+  );
 }
 
-export function FormSelect(props: ComponentProps<'select'>) {
-  return <select {...props} className={FORM_CONTROL_CLASS} />;
+export function FormSelect({ className, ...props }: ComponentProps<'select'>) {
+  return (
+    <select
+      {...props}
+      className={`${FORM_CONTROL_CLASS}${className ? ` ${className}` : ''}`}
+    />
+  );
 }
 
-export function FormTextarea(props: ComponentProps<'textarea'>) {
-  return <textarea {...props} className={FORM_CONTROL_CLASS} />;
+export function FormTextarea({ className, ...props }: ComponentProps<'textarea'>) {
+  return (
+    <textarea
+      {...props}
+      className={`${FORM_CONTROL_CLASS}${className ? ` ${className}` : ''}`}
+    />
+  );
 }
 
 export function ErrorMessage({
@@ -39,10 +54,16 @@ export function ErrorMessage({
 
 export function SubmitButton({
   children,
+  className,
+  type = 'submit',
   ...props
 }: ComponentProps<'button'>) {
   return (
-    <button {...props} className={SUBMIT_BUTTON_CLASS}>
+    <button
+      {...props}
+      type={type}
+      className={`${SUBMIT_BUTTON_CLASS}${className ? ` ${className}` : ''}`}
+    >
       {children}
     </button>
   );

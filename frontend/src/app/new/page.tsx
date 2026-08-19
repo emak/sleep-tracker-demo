@@ -88,7 +88,7 @@ export default function NewSessionPage() {
           />
         </Field>
         <ErrorMessage error={error} />
-        <SubmitButton type="submit" disabled={loading}>
+        <SubmitButton disabled={loading}>
           {loading ? 'Saving…' : 'Save session'}
         </SubmitButton>
       </form>

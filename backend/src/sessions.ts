@@ -18,11 +18,11 @@ const createSchema = z.object({
 
 sessionsRouter.get('/', (req, res) => {
   const rows = queryAll<SessionRow>(
-      `SELECT ${SESSION_COLUMNS}
-       FROM sleep_sessions
-       WHERE user_id = ?
-       ORDER BY started_at DESC
-       LIMIT 365`,
+    `SELECT ${SESSION_COLUMNS}
+     FROM sleep_sessions
+     WHERE user_id = ?
+     ORDER BY started_at DESC
+     LIMIT 365`,
     req.userId!,
   );
   res.json({ sessions: rows });
@@ -49,8 +49,8 @@ sessionsRouter.post('/', (req, res) => {
   );
 
   const created = queryOne<SessionRow>(
-      `SELECT ${SESSION_COLUMNS}
-       FROM sleep_sessions WHERE id = ?`,
+    `SELECT ${SESSION_COLUMNS}
+     FROM sleep_sessions WHERE id = ?`,
     id,
   )!;
   res.status(201).json({ session: created });
@@ -58,9 +58,9 @@ sessionsRouter.post('/', (req, res) => {
 
 sessionsRouter.get('/:id', (req, res) => {
   const row = queryOne<SessionRow>(
-      `SELECT ${SESSION_COLUMNS}
-       FROM sleep_sessions
-       WHERE id = ? AND user_id = ?`,
+    `SELECT ${SESSION_COLUMNS}
+     FROM sleep_sessions
+     WHERE id = ? AND user_id = ?`,
     req.params.id,
     req.userId!,
   );

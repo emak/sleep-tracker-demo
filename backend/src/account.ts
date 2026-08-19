@@ -21,8 +21,8 @@ accountRouter.get('/export', (req, res) => {
   if (!user) return res.status(404).json({ error: 'Account not found' });
 
   const sessions = queryAll<SessionRow>(
-      `SELECT ${SESSION_COLUMNS}
-       FROM sleep_sessions WHERE user_id = ? ORDER BY started_at ASC`,
+    `SELECT ${SESSION_COLUMNS}
+     FROM sleep_sessions WHERE user_id = ? ORDER BY started_at ASC`,
     req.userId!,
   );
 

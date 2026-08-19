@@ -43,7 +43,7 @@ export default function LoginPage() {
           />
         </Field>
         <ErrorMessage error={error} />
-        <SubmitButton type="submit" disabled={loading}>
+        <SubmitButton disabled={loading}>
           {loading ? 'Signing in…' : 'Sign in'}
         </SubmitButton>
       </form>

@@ -46,7 +46,7 @@ export default function RegisterPage() {
           />
         </Field>
         <ErrorMessage error={error} />
-        <SubmitButton type="submit" disabled={loading}>
+        <SubmitButton disabled={loading}>
           {loading ? 'Creating…' : 'Create account'}
         </SubmitButton>
       </form>
