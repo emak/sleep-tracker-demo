@@ -1,24 +1,23 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import { clearSession, getUser, hasToken } from '@/lib/auth';
+import { ErrorMessage } from '@/components/form';
+import { PageHeader } from '@/components/page-header';
+import { errorMessage } from '@/lib/errors';
+import { useRequireAuth } from '@/lib/hooks';
 
 export default function SettingsPage() {
-  const router = useRouter();
+  const router = useRequireAuth();
   const [email, setEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!hasToken()) {
-      router.replace('/login');
-      return;
-    }
+    if (!hasToken()) return;
     setEmail(getUser()?.email ?? null);
-  }, [router]);
+  }, []);
 
   async function onExport() {
     setError(null);
@@ -34,7 +33,7 @@ export default function SettingsPage() {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Export failed');
+      setError(errorMessage(err, 'Export failed'));
     } finally {
       setBusy(false);
     }
@@ -50,19 +49,14 @@ export default function SettingsPage() {
       clearSession();
       router.replace('/register');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Delete failed');
+      setError(errorMessage(err, 'Delete failed'));
       setBusy(false);
     }
   }
 
   return (
     <main>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-semibold">Settings</h1>
-        <Link href="/dashboard" className="text-sm underline">
-          Back
-        </Link>
-      </div>
+      <PageHeader title="Settings" />
 
       <section className="space-y-2 mb-8">
         <h2 className="font-medium">Account</h2>
@@ -95,7 +89,7 @@ export default function SettingsPage() {
         </button>
       </section>
 
-      {error && <p className="text-red-600 text-sm mt-4">{error}</p>}
+      <ErrorMessage error={error} className="mt-4" />
     </main>
   );
 }
